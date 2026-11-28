@@ -92,7 +92,22 @@ export default function HomePage() {
   return (
     <div>
       {/* Hero Carousel (Latest 4 Gallery Photos) */}
-      <Suspense fallback={<HeroSlider />}>
+      <Suspense
+        fallback={
+          <section className="relative w-full h-[460px] sm:h-[540px] lg:h-[600px] bg-gradient-to-r from-slate-950 via-[var(--primary)] to-slate-900 flex items-center">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
+              <div className="max-w-2xl">
+                <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-200 text-xs sm:text-sm font-medium mb-4">
+                  Ghallour • Tehsil Jwalamukhi • Distt. Kangra (H.P.)
+                </span>
+                <h1 className="font-serif text-3xl sm:text-5xl lg:text-6xl font-bold text-white leading-tight mb-4">
+                  {schoolData.name}
+                </h1>
+              </div>
+            </div>
+          </section>
+        }
+      >
         <LiveHeroSlider />
       </Suspense>
 
