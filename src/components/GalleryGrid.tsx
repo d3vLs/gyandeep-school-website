@@ -140,11 +140,14 @@ export function GalleryGrid({ photos }: { photos: GalleryPhoto[] }) {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
         {displayedPhotos.map((photo, idx) => (
-          <button
+          <div
             key={`${photo.src}-${idx}`}
-            type="button"
-            onClick={() => setActiveIndex(idx)}
-            className="group text-left bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm card-hover cursor-pointer focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
+            onClick={() => {
+              if (window.innerWidth >= 1024) {
+                setActiveIndex(idx);
+              }
+            }}
+            className="group text-left bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm card-hover lg:cursor-pointer"
           >
             <div className="relative h-64 w-full overflow-hidden bg-slate-100">
               <Image
@@ -152,9 +155,9 @@ export function GalleryGrid({ photos }: { photos: GalleryPhoto[] }) {
                 alt={photo.alt}
                 fill
                 sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                className="object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
+                className="object-cover lg:group-hover:scale-105 transition-transform duration-500 ease-out"
               />
-              <div className="absolute inset-0 bg-slate-900/0 group-hover:bg-slate-900/25 transition-colors duration-300 flex items-center justify-center">
+              <div className="hidden lg:flex absolute inset-0 bg-slate-900/0 group-hover:bg-slate-900/25 transition-colors duration-300 items-center justify-center">
                 <span className="opacity-0 group-hover:opacity-100 scale-90 group-hover:scale-100 transition-all duration-300 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/95 text-slate-900 text-xs font-semibold shadow">
                   <ZoomIn className="w-3.5 h-3.5" />
                   View Photo
@@ -162,11 +165,11 @@ export function GalleryGrid({ photos }: { photos: GalleryPhoto[] }) {
               </div>
             </div>
             <div className="p-4">
-              <p className="text-sm font-medium text-slate-800 group-hover:text-[var(--primary)] transition-colors">
+              <p className="text-sm font-medium text-slate-800 lg:group-hover:text-[var(--primary)] transition-colors">
                 {photo.caption}
               </p>
             </div>
-          </button>
+          </div>
         ))}
       </div>
 
