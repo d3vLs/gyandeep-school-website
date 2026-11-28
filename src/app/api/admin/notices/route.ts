@@ -99,6 +99,12 @@ export async function PATCH(request: Request) {
       updates.date_label = body.date_label.trim();
     if (typeof body.summary === "string" && body.summary.trim())
       updates.summary = body.summary.trim();
+    if (
+      typeof body.category === "string" &&
+      ALLOWED_CATEGORIES.has(body.category.trim())
+    ) {
+      updates.category = body.category.trim();
+    }
 
     const admin = getSupabaseAdmin();
     const { data, error } = await admin

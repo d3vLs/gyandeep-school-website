@@ -17,6 +17,7 @@ import {
   CheckCircle2,
   AlertCircle,
   X,
+  Pencil,
 } from "lucide-react";
 import { getSupabaseBrowser } from "@/lib/supabase";
 
@@ -69,6 +70,7 @@ export default function AdminPage() {
   } | null>(null);
 
   // Notice form state
+  const [editingNoticeId, setEditingNoticeId] = useState<string | null>(null);
   const [nTitle, setNTitle] = useState("");
   const [nDate, setNDate] = useState("");
   const [nCategory, setNCategory] =
@@ -158,20 +160,39 @@ export default function AdminPage() {
     setPhotos([]);
   }
 
-  async function handleAddNotice(e: React.FormEvent) {
+  function startEditNotice(notice: AdminNotice) {
+    setEditingNoticeId(notice.id);
+    setNTitle(notice.title);
+    setNDate(notice.date_label);
+    setNCategory(notice.category);
+    setNSummary(notice.summary);
+    setStatusMsg(null);
+  }
+
+  function cancelEditNotice() {
+    setEditingNoticeId(null);
+    setNTitle("");
+    setNDate("");
+    setNCategory("Academic");
+    setNSummary("");
+  }
+
+  async function handleSaveNotice(e: React.FormEvent) {
     e.preventDefault();
     if (!token) return;
     setSavingNotice(true);
     setStatusMsg(null);
 
     try {
+      const isEditing = Boolean(editingNoticeId);
       const res = await fetch("/api/admin/notices", {
-        method: "POST",
+        method: isEditing ? "PATCH" : "POST",
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
+          ...(isEditing ? { id: editingNoticeId } : {}),
           title: nTitle,
           date_label: nDate,
           category: nCategory,
@@ -180,20 +201,33 @@ export default function AdminPage() {
       });
       const data = await res.json();
       if (!res.ok) {
-        const msg = data.error || "Failed to add notice.";
+        const msg = data.error || "Failed to save notice.";
         setStatusMsg({ type: "err", text: msg });
-        setModalPopup({ type: "err", title: "Could Not Publish Notice", message: msg });
+        setModalPopup({ type: "err", title: "Could Not Save Notice", message: msg });
       } else {
-        setNotices((prev) => [data.notice, ...prev]);
-        setNTitle("");
-        setNDate("");
-        setNSummary("");
-        setStatusMsg({ type: "ok", text: "Notice published to website!" });
-        setModalPopup({
-          type: "ok",
-          title: "Notice Published!",
-          message: "Your notice is now live on the website Notice Board.",
-        });
+        if (isEditing) {
+          setNotices((prev) =>
+            prev.map((n) => (n.id === editingNoticeId ? data.notice : n))
+          );
+          cancelEditNotice();
+          setStatusMsg({ type: "ok", text: "Notice updated!" });
+          setModalPopup({
+            type: "ok",
+            title: "Notice Updated!",
+            message: "Your changes are now live on the website Notice Board.",
+          });
+        } else {
+          setNotices((prev) => [data.notice, ...prev]);
+          setNTitle("");
+          setNDate("");
+          setNSummary("");
+          setStatusMsg({ type: "ok", text: "Notice published to website!" });
+          setModalPopup({
+            type: "ok",
+            title: "Notice Published!",
+            message: "Your notice is now live on the website Notice Board.",
+          });
+        }
       }
     } finally {
       setSavingNotice(false);
@@ -492,10 +526,14 @@ export default function AdminPage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           <div className="lg:col-span-5 bg-white rounded-2xl p-6 border border-slate-200 shadow-sm h-fit">
             <h2 className="font-serif text-xl font-bold text-slate-900 mb-4 flex items-center gap-2">
-              <Plus className="w-5 h-5 text-[var(--accent)]" />
-              Add New Notice
+              {editingNoticeId ? (
+                <Pencil className="w-5 h-5 text-[var(--accent)]" />
+              ) : (
+                <Plus className="w-5 h-5 text-[var(--accent)]" />
+              )}
+              {editingNoticeId ? "Edit Notice" : "Add New Notice"}
             </h2>
-            <form onSubmit={handleAddNotice} className="space-y-4">
+            <form onSubmit={handleSaveNotice} className="space-y-4">
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-1">
                   Title *
@@ -554,13 +592,28 @@ export default function AdminPage() {
                   className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
                 />
               </div>
-              <button
-                type="submit"
-                disabled={savingNotice}
-                className="w-full py-2.5 rounded-xl bg-[var(--primary)] hover:bg-[var(--primary-light)] text-white font-semibold text-sm btn-interactive cursor-pointer"
-              >
-                {savingNotice ? "Publishing..." : "Publish Notice"}
-              </button>
+              <div className="flex gap-2">
+                <button
+                  type="submit"
+                  disabled={savingNotice}
+                  className="flex-1 py-2.5 rounded-xl bg-[var(--primary)] hover:bg-[var(--primary-light)] text-white font-semibold text-sm btn-interactive cursor-pointer"
+                >
+                  {savingNotice
+                    ? "Saving..."
+                    : editingNoticeId
+                    ? "Save Changes"
+                    : "Publish Notice"}
+                </button>
+                {editingNoticeId && (
+                  <button
+                    type="button"
+                    onClick={cancelEditNotice}
+                    className="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-slate-50 cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                )}
+              </div>
             </form>
           </div>
 
@@ -601,6 +654,14 @@ export default function AdminPage() {
                     </p>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => startEditNotice(notice)}
+                      title="Edit notice"
+                      className="p-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 cursor-pointer"
+                    >
+                      <Pencil className="w-4 h-4" />
+                    </button>
                     <button
                       type="button"
                       onClick={() => handleToggleNotice(notice)}

@@ -124,12 +124,13 @@ export default function AcademicsPage() {
             <div className="flex items-center gap-2.5 mb-4">
               <FileCheck2 className="w-6 h-6 text-[var(--primary)]" />
               <h2 className="font-serif text-2xl sm:text-3xl font-bold text-slate-900">
-                Affiliation &amp; Mandatory Disclosure
+                Recognition &amp; Mandatory Disclosure
               </h2>
             </div>
             <p className="text-sm text-slate-600 mb-6">
-              Official school recognition, affiliation numbers, and safety
-              certificates can be updated here once verified from school records.
+              Official school recognition and board details for{" "}
+              {schoolData.name}, {schoolData.contact.addressLine1},{" "}
+              {schoolData.contact.addressLine2}.
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
               <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
