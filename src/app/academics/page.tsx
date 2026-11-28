@@ -1,14 +1,11 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
-import { connection } from "next/server";
 import { Clock, Calendar, FileCheck2, Users, Bell } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { NoticeArchiveList } from "@/components/NoticeArchiveList";
 import { schoolData } from "@/data/school";
-import { getPublicNotices } from "@/lib/supabase";
+import { getPublicNotices } from "@/lib/supabase-server";
 
 async function LiveNoticesArchive() {
-  await connection();
   const notices = await getPublicNotices(50);
   return <NoticeArchiveList notices={notices} />;
 }
@@ -170,15 +167,7 @@ export default function AcademicsPage() {
               Notice Board &amp; Updates
             </h2>
           </div>
-          <Suspense
-            fallback={
-              <div className="text-sm text-slate-500 py-4">
-                Loading notices...
-              </div>
-            }
-          >
-            <LiveNoticesArchive />
-          </Suspense>
+          <LiveNoticesArchive />
         </div>
       </section>
     </div>

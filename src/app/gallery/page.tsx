@@ -1,10 +1,8 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
-import { connection } from "next/server";
 import { PageHeader } from "@/components/PageHeader";
 import { GalleryGrid } from "@/components/GalleryGrid";
 import { Reveal } from "@/components/Reveal";
-import { getPublicGalleryPhotos } from "@/lib/supabase";
+import { getPublicGalleryPhotos } from "@/lib/supabase-server";
 
 export const metadata: Metadata = {
   title: "Gallery",
@@ -13,7 +11,6 @@ export const metadata: Metadata = {
 };
 
 async function LiveGallery() {
-  await connection();
   const records = await getPublicGalleryPhotos();
   const photos = records.map((r) => ({
     src: r.image_url,
@@ -40,15 +37,7 @@ export default function GalleryPage() {
 
       <section className="py-14 sm:py-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <Suspense
-            fallback={
-              <div className="text-center py-12 text-sm text-slate-500">
-                Loading gallery photos...
-              </div>
-            }
-          >
-            <LiveGallery />
-          </Suspense>
+          <LiveGallery />
         </div>
       </section>
     </div>

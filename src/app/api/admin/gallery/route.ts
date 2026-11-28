@@ -1,6 +1,6 @@
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
-import { getSupabaseAdmin, verifyAdminRequest } from "@/lib/supabase";
+import { getSupabaseAdmin, verifyAdminRequest } from "@/lib/supabase-server";
 
 export async function GET(request: Request) {
   const user = await verifyAdminRequest(request);
@@ -69,6 +69,7 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: dbError.message }, { status: 500 });
       }
 
+      revalidateTag("gallery", "max");
       revalidatePath("/gallery");
       revalidatePath("/");
       return NextResponse.json({ photo: data }, { status: 201 });
@@ -140,6 +141,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: dbError.message }, { status: 500 });
     }
 
+    revalidateTag("gallery", "max");
     revalidatePath("/gallery");
     revalidatePath("/");
     return NextResponse.json({ photo: data }, { status: 201 });
@@ -180,6 +182,7 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
+    revalidateTag("gallery", "max");
     revalidatePath("/gallery");
     revalidatePath("/");
     return NextResponse.json({ ok: true });

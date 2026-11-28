@@ -1,6 +1,6 @@
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
-import { getSupabaseAdmin, verifyAdminRequest } from "@/lib/supabase";
+import { getSupabaseAdmin, verifyAdminRequest } from "@/lib/supabase-server";
 
 const ALLOWED_CATEGORIES = new Set(["Admission", "Academic", "Holiday", "Event"]);
 
@@ -67,6 +67,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
+    revalidateTag("notices", "max");
     revalidatePath("/");
     revalidatePath("/academics");
     return NextResponse.json({ notice: data }, { status: 201 });
@@ -118,6 +119,7 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
+    revalidateTag("notices", "max");
     revalidatePath("/");
     revalidatePath("/academics");
     return NextResponse.json({ notice: data });
@@ -148,6 +150,7 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
+    revalidateTag("notices", "max");
     revalidatePath("/");
     revalidatePath("/academics");
     return NextResponse.json({ ok: true });

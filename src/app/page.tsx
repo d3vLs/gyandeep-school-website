@@ -1,7 +1,5 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Suspense } from "react";
-import { connection } from "next/server";
 import {
   CheckCircle2,
   Clock,
@@ -18,7 +16,7 @@ import {
 import { HeroSlider } from "@/components/HeroSlider";
 import { Reveal } from "@/components/Reveal";
 import { schoolData, type FacilityItem } from "@/data/school";
-import { getPublicGalleryPhotos, getPublicNotices } from "@/lib/supabase";
+import { getPublicGalleryPhotos, getPublicNotices } from "@/lib/supabase-server";
 
 const iconMap: Record<FacilityItem["icon"], React.ComponentType<{ className?: string }>> = {
   BookOpen,
@@ -30,7 +28,6 @@ const iconMap: Record<FacilityItem["icon"], React.ComponentType<{ className?: st
 };
 
 async function LiveNoticesList() {
-  await connection();
   const notices = await getPublicNotices(3);
   return (
     <div className="space-y-4">
@@ -54,7 +51,6 @@ async function LiveNoticesList() {
 }
 
 async function LiveHeroSlider() {
-  await connection();
   const photos = await getPublicGalleryPhotos(4);
   const slides = photos.map((p) => ({
     src: p.image_url,
@@ -65,7 +61,6 @@ async function LiveHeroSlider() {
 }
 
 async function LiveGalleryPreview() {
-  await connection();
   const photos = await getPublicGalleryPhotos(4);
   return (
     <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -91,25 +86,8 @@ async function LiveGalleryPreview() {
 export default function HomePage() {
   return (
     <div>
-      {/* Hero Carousel (Latest 4 Gallery Photos) */}
-      <Suspense
-        fallback={
-          <section className="relative w-full h-[460px] sm:h-[540px] lg:h-[600px] bg-gradient-to-r from-slate-950 via-[var(--primary)] to-slate-900 flex items-center">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
-              <div className="max-w-2xl">
-                <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-200 text-xs sm:text-sm font-medium mb-4">
-                  Ghallour • Tehsil Jwalamukhi • Distt. Kangra (H.P.)
-                </span>
-                <h1 className="font-serif text-3xl sm:text-5xl lg:text-6xl font-bold text-white leading-tight mb-4">
-                  {schoolData.name}
-                </h1>
-              </div>
-            </div>
-          </section>
-        }
-      >
-        <LiveHeroSlider />
-      </Suspense>
+      {/* Hero Carousel (Latest 4 Gallery Photos, Edge-cached) */}
+      <LiveHeroSlider />
 
       {/* Quick Stats Strip */}
       <section className="bg-[var(--primary)] text-white">
@@ -221,15 +199,7 @@ export default function HomePage() {
                 </Link>
               </div>
 
-              <Suspense
-                fallback={
-                  <div className="text-sm text-slate-500 py-6">
-                    Loading latest notices...
-                  </div>
-                }
-              >
-                <LiveNoticesList />
-              </Suspense>
+              <LiveNoticesList />
             </div>
 
             {/* Timings & Visiting Hours */}
@@ -344,20 +314,7 @@ export default function HomePage() {
             </Link>
           </div>
 
-          <Suspense
-            fallback={
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                {[0, 1, 2, 3].map((i) => (
-                  <div
-                    key={i}
-                    className="h-44 sm:h-52 rounded-xl bg-slate-200 animate-pulse"
-                  />
-                ))}
-              </div>
-            }
-          >
-            <LiveGalleryPreview />
-          </Suspense>
+          <LiveGalleryPreview />
         </div>
       </section>
 

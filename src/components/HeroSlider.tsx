@@ -45,6 +45,8 @@ export function HeroSlider({ slides: customSlides }: { slides?: HeroSlide[] }) {
             alt={slide.alt}
             fill
             priority={idx === 0}
+            loading={idx === 0 ? "eager" : "lazy"}
+            fetchPriority={idx === 0 ? "high" : "auto"}
             sizes="100vw"
             className={`object-cover transition-transform duration-[6000ms] ease-out ${
               idx === current ? "scale-105" : "scale-100"
