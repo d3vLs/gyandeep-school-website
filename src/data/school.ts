@@ -187,7 +187,7 @@ export const schoolData = {
     regular: {
       label: "School Timings (All Seasons)",
       hours: "9:00 AM – 3:00 PM",
-      assembly: "9:00 AM – 9:20 AM",
+      assembly: "9:00 AM – 9:30 AM",
     },
     officeHours: "9:00 AM – 3:00 PM (Mon – Sat)",
     visitingHours: [
