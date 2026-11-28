@@ -18,7 +18,7 @@ import {
 import { HeroSlider } from "@/components/HeroSlider";
 import { Reveal } from "@/components/Reveal";
 import { schoolData, type FacilityItem } from "@/data/school";
-import { getPublicNotices } from "@/lib/supabase";
+import { getPublicGalleryPhotos, getPublicNotices } from "@/lib/supabase";
 
 const iconMap: Record<FacilityItem["icon"], React.ComponentType<{ className?: string }>> = {
   BookOpen,
@@ -53,11 +53,48 @@ async function LiveNoticesList() {
   );
 }
 
+async function LiveHeroSlider() {
+  await connection();
+  const photos = await getPublicGalleryPhotos(4);
+  const slides = photos.map((p) => ({
+    src: p.image_url,
+    alt: p.caption,
+    caption: p.caption,
+  }));
+  return <HeroSlider slides={slides} />;
+}
+
+async function LiveGalleryPreview() {
+  await connection();
+  const photos = await getPublicGalleryPhotos(4);
+  return (
+    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      {photos.map((img) => (
+        <Link
+          key={img.id}
+          href="/gallery"
+          className="group relative h-44 sm:h-52 rounded-xl overflow-hidden border border-slate-200 bg-slate-200"
+        >
+          <Image
+            src={img.image_url}
+            alt={img.caption}
+            fill
+            sizes="(max-width: 768px) 50vw, 25vw"
+            className="object-cover group-hover:scale-105 transition-transform duration-500"
+          />
+        </Link>
+      ))}
+    </div>
+  );
+}
+
 export default function HomePage() {
   return (
     <div>
-      {/* Hero Carousel */}
-      <HeroSlider />
+      {/* Hero Carousel (Latest 4 Gallery Photos) */}
+      <Suspense fallback={<HeroSlider />}>
+        <LiveHeroSlider />
+      </Suspense>
 
       {/* Quick Stats Strip */}
       <section className="bg-[var(--primary)] text-white">
@@ -292,23 +329,20 @@ export default function HomePage() {
             </Link>
           </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            {schoolData.images.sliders.slice(0, 4).map((img) => (
-              <Link
-                key={img.src}
-                href="/gallery"
-                className="group relative h-44 sm:h-52 rounded-xl overflow-hidden border border-slate-200 bg-slate-200"
-              >
-                <Image
-                  src={img.src}
-                  alt={img.alt}
-                  fill
-                  sizes="(max-width: 768px) 50vw, 25vw"
-                  className="object-cover group-hover:scale-105 transition-transform duration-500"
-                />
-              </Link>
-            ))}
-          </div>
+          <Suspense
+            fallback={
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                {[0, 1, 2, 3].map((i) => (
+                  <div
+                    key={i}
+                    className="h-44 sm:h-52 rounded-xl bg-slate-200 animate-pulse"
+                  />
+                ))}
+              </div>
+            }
+          >
+            <LiveGalleryPreview />
+          </Suspense>
         </div>
       </section>
 

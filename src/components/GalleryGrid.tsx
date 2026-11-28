@@ -2,7 +2,15 @@
 
 import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
-import { X, ChevronLeft, ChevronRight, ZoomIn } from "lucide-react";
+import {
+  X,
+  ChevronLeft,
+  ChevronRight,
+  ZoomIn,
+  ArrowLeft,
+  FolderOpen,
+  Images,
+} from "lucide-react";
 
 export interface GalleryPhoto {
   src: string;
@@ -14,23 +22,33 @@ export interface GalleryPhoto {
 const PAGE_SIZE = 12;
 
 export function GalleryGrid({ photos }: { photos: GalleryPhoto[] }) {
-  const [selectedCategory, setSelectedCategory] = useState("All");
+  // null = show Category Album Cards; string = show photos inside that category
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
 
-  const categories = useMemo(() => {
-    const unique = Array.from(
-      new Set(photos.map((p) => p.category || "Campus"))
-    );
-    return ["All", ...unique];
+  const albums = useMemo(() => {
+    const map = new Map<string, GalleryPhoto[]>();
+    for (const photo of photos) {
+      const cat = photo.category || "Campus";
+      const list = map.get(cat) || [];
+      list.push(photo);
+      map.set(cat, list);
+    }
+    return Array.from(map.entries()).map(([category, items]) => ({
+      category,
+      count: items.length,
+      cover: items[0],
+      items,
+    }));
   }, [photos]);
 
-  const filteredPhotos = useMemo(() => {
-    if (selectedCategory === "All") return photos;
+  const activePhotos = useMemo(() => {
+    if (!selectedCategory) return [];
     return photos.filter((p) => (p.category || "Campus") === selectedCategory);
   }, [photos, selectedCategory]);
 
-  const displayedPhotos = filteredPhotos.slice(0, visibleCount);
+  const displayedPhotos = activePhotos.slice(0, visibleCount);
 
   useEffect(() => {
     if (activeIndex === null) return;
@@ -51,30 +69,74 @@ export function GalleryGrid({ photos }: { photos: GalleryPhoto[] }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [activeIndex, displayedPhotos.length]);
 
+  // 1. Category Album Cards View
+  if (selectedCategory === null) {
+    return (
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        {albums.map((album) => (
+          <button
+            key={album.category}
+            type="button"
+            onClick={() => {
+              setSelectedCategory(album.category);
+              setVisibleCount(PAGE_SIZE);
+              setActiveIndex(null);
+            }}
+            className="group text-left bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm card-hover cursor-pointer focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
+          >
+            <div className="relative h-64 w-full overflow-hidden bg-slate-100">
+              <Image
+                src={album.cover.src}
+                alt={album.category}
+                fill
+                sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                className="object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-slate-900/15 to-transparent" />
+              <div className="absolute bottom-4 left-4 right-4 flex items-end justify-between gap-2 text-white">
+                <div>
+                  <span className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-300 mb-0.5">
+                    <FolderOpen className="w-3.5 h-3.5" />
+                    Album
+                  </span>
+                  <h3 className="font-serif text-xl font-bold leading-tight">
+                    {album.category}
+                  </h3>
+                </div>
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/20 backdrop-blur text-xs font-semibold shrink-0">
+                  <Images className="w-3.5 h-3.5" />
+                  {album.count} {album.count === 1 ? "Photo" : "Photos"}
+                </span>
+              </div>
+            </div>
+          </button>
+        ))}
+      </div>
+    );
+  }
+
+  // 2. Photos Inside Selected Category
   return (
     <>
-      {categories.length > 2 && (
-        <div className="flex flex-wrap gap-2 mb-8">
-          {categories.map((cat) => (
-            <button
-              key={cat}
-              type="button"
-              onClick={() => {
-                setSelectedCategory(cat);
-                setVisibleCount(PAGE_SIZE);
-                setActiveIndex(null);
-              }}
-              className={`px-4 py-2 rounded-full text-sm font-semibold transition-colors cursor-pointer ${
-                selectedCategory === cat
-                  ? "bg-[var(--primary)] text-white"
-                  : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-50"
-              }`}
-            >
-              {cat}
-            </button>
-          ))}
+      <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
+        <button
+          type="button"
+          onClick={() => {
+            setSelectedCategory(null);
+            setActiveIndex(null);
+          }}
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-slate-300 hover:border-[var(--primary)] text-slate-800 text-sm font-semibold btn-interactive cursor-pointer"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          <span>Back to All Categories</span>
+        </button>
+        <div className="text-sm text-slate-600">
+          <span className="font-serif text-lg font-bold text-slate-900 mr-2">
+            {selectedCategory}
+          </span>
+          ({activePhotos.length} {activePhotos.length === 1 ? "photo" : "photos"})
         </div>
-      )}
+      </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
         {displayedPhotos.map((photo, idx) => (
@@ -92,11 +154,6 @@ export function GalleryGrid({ photos }: { photos: GalleryPhoto[] }) {
                 sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                 className="object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
               />
-              {photo.category && (
-                <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-slate-900/70 backdrop-blur text-white text-[11px] font-semibold">
-                  {photo.category}
-                </span>
-              )}
               <div className="absolute inset-0 bg-slate-900/0 group-hover:bg-slate-900/25 transition-colors duration-300 flex items-center justify-center">
                 <span className="opacity-0 group-hover:opacity-100 scale-90 group-hover:scale-100 transition-all duration-300 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/95 text-slate-900 text-xs font-semibold shadow">
                   <ZoomIn className="w-3.5 h-3.5" />
@@ -113,14 +170,14 @@ export function GalleryGrid({ photos }: { photos: GalleryPhoto[] }) {
         ))}
       </div>
 
-      {visibleCount < filteredPhotos.length && (
+      {visibleCount < activePhotos.length && (
         <div className="mt-10 text-center">
           <button
             type="button"
             onClick={() => setVisibleCount((v) => v + PAGE_SIZE)}
             className="px-6 py-3 rounded-xl bg-white border border-slate-300 hover:border-[var(--primary)] text-slate-800 font-semibold text-sm btn-interactive cursor-pointer"
           >
-            Load More Photos ({filteredPhotos.length - visibleCount} remaining)
+            Load More Photos ({activePhotos.length - visibleCount} remaining)
           </button>
         </div>
       )}

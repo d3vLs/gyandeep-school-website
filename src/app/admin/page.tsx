@@ -14,6 +14,9 @@ import {
   Lock,
   ExternalLink,
   Upload,
+  CheckCircle2,
+  AlertCircle,
+  X,
 } from "lucide-react";
 import { getSupabaseBrowser } from "@/lib/supabase";
 
@@ -58,6 +61,11 @@ export default function AdminPage() {
   const [statusMsg, setStatusMsg] = useState<{
     type: "ok" | "err";
     text: string;
+  } | null>(null);
+  const [modalPopup, setModalPopup] = useState<{
+    type: "ok" | "err";
+    title: string;
+    message: string;
   } | null>(null);
 
   // Notice form state
@@ -172,13 +180,20 @@ export default function AdminPage() {
       });
       const data = await res.json();
       if (!res.ok) {
-        setStatusMsg({ type: "err", text: data.error || "Failed to add notice." });
+        const msg = data.error || "Failed to add notice.";
+        setStatusMsg({ type: "err", text: msg });
+        setModalPopup({ type: "err", title: "Could Not Publish Notice", message: msg });
       } else {
         setNotices((prev) => [data.notice, ...prev]);
         setNTitle("");
         setNDate("");
         setNSummary("");
         setStatusMsg({ type: "ok", text: "Notice published to website!" });
+        setModalPopup({
+          type: "ok",
+          title: "Notice Published!",
+          message: "Your notice is now live on the website Notice Board.",
+        });
       }
     } finally {
       setSavingNotice(false);
@@ -221,28 +236,64 @@ export default function AdminPage() {
     setUploadingPhotos(true);
     setStatusMsg(null);
 
+    const supabase = getSupabaseBrowser();
     let uploadedCount = 0;
+    let lastError = "";
+
     try {
       for (const file of Array.from(gFiles)) {
-        const fd = new FormData();
-        fd.append("file", file);
-        fd.append("category", gCategory);
-        fd.append("caption", gCaption || `${gCategory} — Gyan Deep Public School`);
+        if (!file.type.startsWith("image/")) {
+          lastError = `${file.name} is not an image file.`;
+          continue;
+        }
+
+        const safeExt = (file.name.split(".").pop() || "jpg").replace(
+          /[^a-zA-Z0-9]/g,
+          ""
+        );
+        const storagePath = `${gCategory
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")}/${Date.now()}-${Math.random()
+          .toString(36)
+          .slice(2, 8)}.${safeExt}`;
+
+        // Upload directly from browser to Supabase Storage (bypasses Vercel 4.5MB limit)
+        const { error: uploadError } = await supabase.storage
+          .from("gallery")
+          .upload(storagePath, file, {
+            contentType: file.type,
+            upsert: false,
+          });
+
+        if (uploadError) {
+          lastError = uploadError.message;
+          continue;
+        }
+
+        const { data: publicData } = supabase.storage
+          .from("gallery")
+          .getPublicUrl(storagePath);
 
         const res = await fetch("/api/admin/gallery", {
           method: "POST",
-          headers: { Authorization: `Bearer ${token}` },
-          body: fd,
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            caption: gCaption || `${gCategory} — Gyan Deep Public School`,
+            category: gCategory,
+            image_url: publicData.publicUrl,
+            storage_path: storagePath,
+          }),
         });
-        const data = await res.json();
+
+        const data = await res.json().catch(() => ({}));
         if (res.ok && data.photo) {
           setPhotos((prev) => [data.photo, ...prev]);
           uploadedCount += 1;
         } else {
-          setStatusMsg({
-            type: "err",
-            text: data.error || `Failed to upload ${file.name}`,
-          });
+          lastError = data.error || `Failed to save ${file.name}`;
         }
       }
 
@@ -253,11 +304,33 @@ export default function AdminPage() {
           "gallery-file-input"
         ) as HTMLInputElement | null;
         if (input) input.value = "";
-        setStatusMsg({
+        const okText = `${uploadedCount} photo${
+          uploadedCount > 1 ? "s" : ""
+        } uploaded to "${gCategory}"!`;
+        setStatusMsg({ type: "ok", text: okText });
+        setModalPopup({
           type: "ok",
-          text: `${uploadedCount} photo${uploadedCount > 1 ? "s" : ""} added to the gallery!`,
+          title: "Photos Uploaded!",
+          message: okText,
+        });
+      } else {
+        const errText = lastError || "Photo upload failed. Please try again.";
+        setStatusMsg({ type: "err", text: errText });
+        setModalPopup({
+          type: "err",
+          title: "Upload Failed",
+          message: errText,
         });
       }
+    } catch (err) {
+      const errText =
+        err instanceof Error ? err.message : "Upload failed unexpectedly.";
+      setStatusMsg({ type: "err", text: errText });
+      setModalPopup({
+        type: "err",
+        title: "Upload Error",
+        message: errText,
+      });
     } finally {
       setUploadingPhotos(false);
     }
@@ -657,6 +730,54 @@ export default function AdminPage() {
                 </div>
               </div>
             ))}
+          </div>
+        </div>
+      )}
+
+      {/* Confirmation Modal Popover */}
+      {modalPopup && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setModalPopup(null)}
+          className="fixed inset-0 z-[80] bg-slate-950/50 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="animate-modal-in max-w-sm w-full bg-white rounded-2xl p-6 border border-slate-200 shadow-2xl text-center"
+          >
+            <button
+              type="button"
+              onClick={() => setModalPopup(null)}
+              aria-label="Close"
+              className="float-right p-1 rounded-lg text-slate-400 hover:text-slate-600 cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+            <div
+              className={`w-12 h-12 mx-auto rounded-full flex items-center justify-center mb-3 ${
+                modalPopup.type === "ok"
+                  ? "bg-emerald-100 text-emerald-600"
+                  : "bg-red-100 text-red-600"
+              }`}
+            >
+              {modalPopup.type === "ok" ? (
+                <CheckCircle2 className="w-7 h-7" />
+              ) : (
+                <AlertCircle className="w-7 h-7" />
+              )}
+            </div>
+            <h3 className="font-serif text-xl font-bold text-slate-900 mb-1">
+              {modalPopup.title}
+            </h3>
+            <p className="text-sm text-slate-600 mb-5">{modalPopup.message}</p>
+            <button
+              type="button"
+              onClick={() => setModalPopup(null)}
+              className="w-full py-2.5 rounded-xl bg-[var(--primary)] hover:bg-[var(--primary-light)] text-white font-semibold text-sm btn-interactive cursor-pointer"
+            >
+              OK
+            </button>
           </div>
         </div>
       )}

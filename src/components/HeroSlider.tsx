@@ -7,8 +7,17 @@ import { ChevronLeft, ChevronRight, ArrowRight } from "lucide-react";
 import { ContactPhone } from "@/components/ContactPhone";
 import { schoolData } from "@/data/school";
 
-export function HeroSlider() {
-  const slides = schoolData.images.sliders;
+export interface HeroSlide {
+  src: string;
+  alt: string;
+  caption: string;
+}
+
+export function HeroSlider({ slides: customSlides }: { slides?: HeroSlide[] }) {
+  const slides =
+    customSlides && customSlides.length > 0
+      ? customSlides
+      : schoolData.images.sliders;
   const [current, setCurrent] = useState(0);
 
   useEffect(() => {

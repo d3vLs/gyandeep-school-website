@@ -34,6 +34,46 @@ export async function POST(request: Request) {
   }
 
   try {
+    const contentType = request.headers.get("content-type") || "";
+    const admin = getSupabaseAdmin();
+
+    // Preferred path: direct client-to-Supabase Storage upload, then JSON metadata here
+    if (contentType.includes("application/json")) {
+      const body = await request.json();
+      const caption = String(body.caption || "").trim();
+      const category = String(body.category || "Campus").trim();
+      const image_url = String(body.image_url || "").trim();
+      const storage_path = String(body.storage_path || "").trim();
+
+      if (!image_url || !storage_path) {
+        return NextResponse.json(
+          { error: "Missing image URL or storage path." },
+          { status: 400 }
+        );
+      }
+
+      const { data, error: dbError } = await admin
+        .from("gallery_photos")
+        .insert([
+          {
+            caption: caption || `${category} Photo`,
+            category,
+            image_url,
+            storage_path,
+          },
+        ])
+        .select()
+        .single();
+
+      if (dbError) {
+        return NextResponse.json({ error: dbError.message }, { status: 500 });
+      }
+
+      revalidatePath("/gallery");
+      revalidatePath("/");
+      return NextResponse.json({ photo: data }, { status: 201 });
+    }
+
     const formData = await request.formData();
     const file = formData.get("file");
     const caption = String(formData.get("caption") || "").trim();
@@ -66,7 +106,6 @@ export async function POST(request: Request) {
       .slice(2, 8)}.${safeExt}`;
 
     const buffer = Buffer.from(await file.arrayBuffer());
-    const admin = getSupabaseAdmin();
 
     const { error: uploadError } = await admin.storage
       .from("gallery")

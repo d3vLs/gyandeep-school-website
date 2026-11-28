@@ -77,7 +77,9 @@ export async function getPublicNotices(limit = 50): Promise<NoticeItem[]> {
   }
 }
 
-export async function getPublicGalleryPhotos(): Promise<GalleryPhotoRecord[]> {
+export async function getPublicGalleryPhotos(
+  limit?: number
+): Promise<GalleryPhotoRecord[]> {
   const fallback: GalleryPhotoRecord[] = [
     {
       id: "default-about",
@@ -93,23 +95,31 @@ export async function getPublicGalleryPhotos(): Promise<GalleryPhotoRecord[]> {
     })),
   ];
 
-  if (!supabaseUrl || !supabaseAnonKey) return fallback;
+  if (!supabaseUrl || !supabaseAnonKey) {
+    return limit ? fallback.slice(0, limit) : fallback;
+  }
 
   try {
     const client = createClient(supabaseUrl, supabaseAnonKey, {
       auth: { persistSession: false },
     });
-    const { data, error } = await client
+    let query = client
       .from("gallery_photos")
       .select("id, caption, category, image_url, created_at")
       .order("created_at", { ascending: false });
 
+    if (limit) {
+      query = query.limit(limit);
+    }
+
+    const { data, error } = await query;
+
     if (error || !data || data.length === 0) {
-      return fallback;
+      return limit ? fallback.slice(0, limit) : fallback;
     }
 
     return data;
   } catch {
-    return fallback;
+    return limit ? fallback.slice(0, limit) : fallback;
   }
 }

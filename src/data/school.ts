@@ -54,21 +54,6 @@ export const schoolData = {
     about: "/images/school/About.jpg",
     sliders: [
       {
-        src: "/images/school/Slider_1.jpg",
-        alt: "Gyan Deep Public School Campus & Students",
-        caption: "Empowering Young Minds in Ghallour, Kangra",
-      },
-      {
-        src: "/images/school/Slider_2.jpg",
-        alt: "Students Engaged in School Activities",
-        caption: "Holistic Learning Beyond the Classroom",
-      },
-      {
-        src: "/images/school/Slider_3.jpg",
-        alt: "School Assembly & Cultural Programs",
-        caption: "Building Discipline, Confidence & Values",
-      },
-      {
         src: "/images/school/Slider_4.jpg",
         alt: "Gyan Deep Public School Campus View",
         caption: "Safe, Peaceful & Inspiring Environment",
@@ -77,6 +62,11 @@ export const schoolData = {
         src: "/images/school/Slider_5.jpg",
         alt: "Academic & Co-curricular Excellence",
         caption: "Dedicated Faculty & Personalized Attention",
+      },
+      {
+        src: "/images/school/About.jpg",
+        alt: "Gyan Deep Public School Campus & Students",
+        caption: "Empowering Young Minds in Ghallour, Kangra",
       },
     ],
   },
