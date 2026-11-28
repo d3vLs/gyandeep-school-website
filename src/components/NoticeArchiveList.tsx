@@ -10,6 +10,14 @@ export function NoticeArchiveList({ notices }: { notices: NoticeItem[] }) {
   const [visibleCount, setVisibleCount] = useState(INITIAL_COUNT);
   const visible = notices.slice(0, visibleCount);
 
+  if (notices.length === 0) {
+    return (
+      <div className="bg-white rounded-2xl p-8 border border-slate-200 text-center text-sm text-slate-500">
+        No active notices at the moment.
+      </div>
+    );
+  }
+
   return (
     <div>
       <div className="space-y-4">

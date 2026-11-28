@@ -69,7 +69,7 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: dbError.message }, { status: 500 });
       }
 
-      revalidateTag("gallery", "max");
+      revalidateTag("gallery", { expire: 0 });
       revalidatePath("/gallery");
       revalidatePath("/");
       return NextResponse.json({ photo: data }, { status: 201 });
@@ -141,7 +141,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: dbError.message }, { status: 500 });
     }
 
-    revalidateTag("gallery", "max");
+    revalidateTag("gallery", { expire: 0 });
     revalidatePath("/gallery");
     revalidatePath("/");
     return NextResponse.json({ photo: data }, { status: 201 });
@@ -182,7 +182,7 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
-    revalidateTag("gallery", "max");
+    revalidateTag("gallery", { expire: 0 });
     revalidatePath("/gallery");
     revalidatePath("/");
     return NextResponse.json({ ok: true });

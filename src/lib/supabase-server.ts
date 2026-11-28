@@ -49,7 +49,7 @@ export async function getPublicNotices(limit = 50): Promise<NoticeItem[]> {
       .order("created_at", { ascending: false })
       .limit(limit);
 
-    if (error || !data || data.length === 0) {
+    if (error || !data) {
       return schoolData.notices.slice(0, limit);
     }
 
@@ -106,7 +106,7 @@ export async function getPublicGalleryPhotos(
 
     const { data, error } = await query;
 
-    if (error || !data || data.length === 0) {
+    if (error || !data) {
       return limit ? fallback.slice(0, limit) : fallback;
     }
 

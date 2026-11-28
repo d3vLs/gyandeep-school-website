@@ -67,7 +67,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
-    revalidateTag("notices", "max");
+    revalidateTag("notices", { expire: 0 });
     revalidatePath("/");
     revalidatePath("/academics");
     return NextResponse.json({ notice: data }, { status: 201 });
@@ -119,7 +119,7 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
-    revalidateTag("notices", "max");
+    revalidateTag("notices", { expire: 0 });
     revalidatePath("/");
     revalidatePath("/academics");
     return NextResponse.json({ notice: data });
@@ -150,7 +150,7 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
-    revalidateTag("notices", "max");
+    revalidateTag("notices", { expire: 0 });
     revalidatePath("/");
     revalidatePath("/academics");
     return NextResponse.json({ ok: true });

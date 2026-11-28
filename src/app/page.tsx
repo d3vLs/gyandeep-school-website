@@ -29,6 +29,13 @@ const iconMap: Record<FacilityItem["icon"], React.ComponentType<{ className?: st
 
 async function LiveNoticesList() {
   const notices = await getPublicNotices(3);
+  if (notices.length === 0) {
+    return (
+      <div className="p-6 rounded-xl bg-slate-50 border border-slate-200/80 text-center text-sm text-slate-500">
+        No active notices at the moment.
+      </div>
+    );
+  }
   return (
     <div className="space-y-4">
       {notices.map((notice) => (
